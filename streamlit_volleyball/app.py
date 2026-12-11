@@ -19,10 +19,18 @@ import match_logic as ml
 
 # --- connection -------------------------------------------------------------
 # Replace USER, PASSWORD (and keep your own password private).
-DB_URL = os.environ.get("VOLLEY_DB_URL",
-                        "mysql+pymysql://volley:PASSWORD@localhost/volleyball_db")
-engine = create_engine(DB_URL, pool_pre_ping=True)
+def _get_db_url() -> str:
+    if "VOLLEY_DB_URL" in os.environ:
+        return os.environ["VOLLEY_DB_URL"]
+    try:
+        return st.secrets["VOLLEY_DB_URL"]
+    except Exception:
+        return "mysql+pymysql://volley:PASSWORD@localhost/volleyball_db"
 
+DB_URL = _get_db_url()
+
+connect_args = {} if "localhost" in DB_URL else {"ssl": {"check_hostname": False}}
+engine = create_engine(DB_URL, pool_pre_ping=True, connect_args=connect_args)
 
 @st.cache_data(show_spinner=False)
 def run_query(sql: str, params: Optional[dict] = None) -> pd.DataFrame:
