@@ -17,7 +17,6 @@ from sqlalchemy import create_engine, text
 
 import match_logic as ml
 
-
 # --- connection -------------------------------------------------------------
 # Replace USER, PASSWORD (and keep your own password private).
 def _get_db_url() -> str:
@@ -28,12 +27,10 @@ def _get_db_url() -> str:
     except Exception:
         return "mysql+pymysql://volley:PASSWORD@localhost/volleyball_db"
 
-
 DB_URL = _get_db_url()
 
 connect_args = {} if "localhost" in DB_URL else {"ssl": {"check_hostname": False}}
 engine = create_engine(DB_URL, pool_pre_ping=True, connect_args=connect_args)
-
 
 @st.cache_data(show_spinner=False)
 def run_query(sql: str, params: Optional[dict] = None) -> pd.DataFrame:
@@ -319,19 +316,8 @@ def highlight_bar_chart(
 st.set_page_config(
     page_title="Volleyball Historical Statistics",
     layout="wide",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="expanded",
 )
-
-PAGES = [
-    ("Overview", ":material/dashboard:", "Overview"),
-    ("Team Rankings", ":material/emoji_events:", "Team Rankings"),
-    ("Player Performance", ":material/trending_up:", "Player Performance"),
-    ("Head-to-Head", ":material/compare_arrows:", "Head-to-Head"),
-    ("Top Players", ":material/star:", "Top Players"),
-    ("Five-Set Matches", ":material/sports_volleyball:", "Five-Set Matches"),
-    ("Manage Matches", ":material/edit_calendar:", "Manage Matches"),
-]
-PAGE_KEYS = [p[0] for p in PAGES]
 
 if "page" not in st.session_state:
     st.session_state["page"] = "Overview"
@@ -360,40 +346,19 @@ st.markdown(f"""
         padding-top: 1rem !important;
     }}
 
-    /* DESKTOP ONLY: keep custom collapsible icon-rail sidebar & hide mobile nav */
-    @media (min-width: 769px) {{
-        section[data-testid="stSidebar"] {{
-            min-width: {sidebar_width} !important;
-            max-width: {sidebar_width} !important;
-            transition: all 0.2s ease-in-out;
-        }}
-        div[data-testid="stSidebarCollapseButton"],
-        button[data-testid="stSidebarCollapseButton"],
-        div[data-testid="collapsedControl"],
-        section[data-testid="stSidebar"] button[kind="headerNoPadding"] {{
-            display: none !important;
-        }}
-        .st-key-mobile_nav {{
-            display: none !important;
-        }}
+    /* Smoothly switch between full sidebar and icon-only rail */
+    section[data-testid="stSidebar"] {{
+        min-width: {sidebar_width} !important;
+        max-width: {sidebar_width} !important;
+        transition: all 0.2s ease-in-out;
     }}
 
-    /* MOBILE ONLY: hide sidebar, show top dropdown, tighten padding */
-    @media (max-width: 768px) {{
-        section[data-testid="stSidebar"],
-        div[data-testid="collapsedControl"],
-        div[data-testid="stSidebarCollapseButton"],
-        button[data-testid="stSidebarCollapseButton"] {{
-            display: none !important;
-        }}
-        .block-container {{
-            padding-top: 1.25rem !important;
-            padding-left: 0.75rem !important;
-            padding-right: 0.75rem !important;
-        }}
-        div[data-testid="stMetricValue"] {{
-            font-size: 1.15rem !important;
-        }}
+    /* Hide Streamlit's default << / >> button so our icon-rail toggle replaces it */
+    div[data-testid="stSidebarCollapseButton"],
+    button[data-testid="stSidebarCollapseButton"],
+    div[data-testid="collapsedControl"],
+    section[data-testid="stSidebar"] button[kind="headerNoPadding"] {{
+        display: none !important;
     }}
 
     /* Sidebar nav buttons */
@@ -459,19 +424,6 @@ st.title("Volleyball Historical Statistics")
 st.caption("German first-division volleyball, men and women, 2013/14 to 2018/19 "
            "(source: volleystat R package, CC0).")
 
-# Mobile-only top navigation (hidden on desktop via CSS)
-with st.container(key="mobile_nav"):
-    mobile_page = st.selectbox(
-        "Navigate",
-        PAGE_KEYS,
-        index=PAGE_KEYS.index(st.session_state["page"]),
-        key="mobile_nav_select",
-        label_visibility="collapsed",
-    )
-    if mobile_page != st.session_state["page"]:
-        st.session_state["page"] = mobile_page
-        st.rerun()
-
 try:
     seasons = run_query(Q_SEASONS)
 except Exception as e:  # connection problem
@@ -521,6 +473,16 @@ with st.sidebar:
             unsafe_allow_html=True,
         )
     st.divider()
+
+    PAGES = [
+        ("Overview", ":material/dashboard:", "Overview"),
+        ("Team Rankings", ":material/emoji_events:", "Team Rankings"),
+        ("Player Performance", ":material/trending_up:", "Player Performance"),
+        ("Head-to-Head", ":material/compare_arrows:", "Head-to-Head"),
+        ("Top Players", ":material/star:", "Top Players"),
+        ("Five-Set Matches", ":material/sports_volleyball:", "Five-Set Matches"),
+        ("Manage Matches", ":material/edit_calendar:", "Manage Matches"),
+    ]
 
     for key, icon, title in PAGES:
         is_active = st.session_state["page"] == key
