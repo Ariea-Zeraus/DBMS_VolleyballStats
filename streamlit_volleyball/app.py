@@ -17,6 +17,7 @@ from sqlalchemy import create_engine, text
 
 import match_logic as ml
 
+
 # --- connection -------------------------------------------------------------
 # Replace USER, PASSWORD (and keep your own password private).
 def _get_db_url() -> str:
@@ -27,10 +28,12 @@ def _get_db_url() -> str:
     except Exception:
         return "mysql+pymysql://volley:PASSWORD@localhost/volleyball_db"
 
+
 DB_URL = _get_db_url()
 
 connect_args = {} if "localhost" in DB_URL else {"ssl": {"check_hostname": False}}
 engine = create_engine(DB_URL, pool_pre_ping=True, connect_args=connect_args)
+
 
 @st.cache_data(show_spinner=False)
 def run_query(sql: str, params: Optional[dict] = None) -> pd.DataFrame:
@@ -316,7 +319,7 @@ def highlight_bar_chart(
 st.set_page_config(
     page_title="Volleyball Historical Statistics",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 if "page" not in st.session_state:
@@ -336,29 +339,43 @@ st.markdown(f"""
         padding-bottom: 2rem;
     }}
 
-    /* Remove the empty header box at the top of the sidebar */
-    div[data-testid="stSidebarHeader"] {{
-        display: none !important;
+    /* DESKTOP ONLY: custom collapsible icon-rail sidebar */
+    @media (min-width: 769px) {{
+        div[data-testid="stSidebarHeader"] {{
+            display: none !important;
+        }}
+        div[data-testid="stSidebarUserContent"] {{
+            padding-top: 1rem !important;
+        }}
+        section[data-testid="stSidebar"] {{
+            min-width: {sidebar_width} !important;
+            max-width: {sidebar_width} !important;
+            transition: all 0.2s ease-in-out;
+        }}
+        div[data-testid="stSidebarCollapseButton"],
+        button[data-testid="stSidebarCollapseButton"],
+        div[data-testid="collapsedControl"],
+        section[data-testid="stSidebar"] button[kind="headerNoPadding"] {{
+            display: none !important;
+        }}
     }}
 
-    /* Pull sidebar content up to the top */
-    div[data-testid="stSidebarUserContent"] {{
-        padding-top: 1rem !important;
-    }}
-
-    /* Smoothly switch between full sidebar and icon-only rail */
-    section[data-testid="stSidebar"] {{
-        min-width: {sidebar_width} !important;
-        max-width: {sidebar_width} !important;
-        transition: all 0.2s ease-in-out;
-    }}
-
-    /* Hide Streamlit's default << / >> button so our icon-rail toggle replaces it */
-    div[data-testid="stSidebarCollapseButton"],
-    button[data-testid="stSidebarCollapseButton"],
-    div[data-testid="collapsedControl"],
-    section[data-testid="stSidebar"] button[kind="headerNoPadding"] {{
-        display: none !important;
+    /* MOBILE ONLY: native slide-out drawer (never overlaps when closed) */
+    @media (max-width: 768px) {{
+        .st-key-toggle_sidebar {{
+            display: none !important;
+        }}
+        div[data-testid="collapsedControl"] {{
+            transform: scale(1.15);
+        }}
+        .block-container {{
+            padding-top: 1.25rem !important;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }}
+        div[data-testid="stMetricValue"] {{
+            font-size: 1.15rem !important;
+        }}
     }}
 
     /* Sidebar nav buttons */
@@ -435,7 +452,7 @@ season_label = {int(r.season_id): f"{r.league_name} {r.season_name}" for r in se
 season_ids = list(season_label)
 
 with st.sidebar:
-    # Top-right << / >> toggle button (replaces Streamlit's default collapse arrow)
+    # Top-right << / >> toggle button (desktop only; hidden on mobile via CSS)
     if is_mini:
         if st.button(
             ":material/keyboard_double_arrow_right:",
