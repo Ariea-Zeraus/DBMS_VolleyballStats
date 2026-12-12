@@ -83,3 +83,11 @@ DBMS_VolleyballStats/
     ├── requirements.txt        # Python dependencies
     └── volleyball_backup.sql   # Full MySQL dump (schema + data)
 ```
+
+
+
+## Multi-platform compatibility
+Use this link to be able to open it online even without it being locally saved only (For PC/Mobile)
+https://volleyball-stats-dbms.streamlit.app/
+
+
